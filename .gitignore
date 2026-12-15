@@ -1,0 +1,20 @@
+# Dependencies & Build
+**/node_modules/
+node_modules/
+**/.next/
+.next/
+**/dist/
+dist/
+**/build/
+build/
+**/.expo/
+.expo/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Archives & Temp
+*.zip
+_tmp_*

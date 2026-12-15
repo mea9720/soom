@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>سووم — رحلة المزاد الحي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:        #03050f;
+      --surface:   #06091a;
+      --card:      #090d24;
+      --card2:     #0c1130;
+      --border:    #141f45;
+      --border2:   #1e2d60;
+      --text:      #dde4f5;
+      --muted:     #3d5080;
+      --gold:      #f5a623;
+      --gold-dim:  rgba(245,166,35,0.12);
+      --purple:    #9d6ff7;
+      --green:     #10b981;
+      --orange:    #f97316;
+      --blue:      #38bdf8;
+      --red:       #f43f5e;
+      --cyan:      #06b6d4;
+    }
+
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Cairo', 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── خلفية نجوم ─── */
+    #stars-canvas {
+      position: fixed; inset: 0;
+      pointer-events: none; z-index: 0;
+    }
+
+    .wrapper {
+      position: relative; z-index: 1;
+      max-width: 600px; /* قفل العرض الرأسي لتصوير فيديو انستغرام */
+      margin: 0 auto;
+      padding: 20px 10px 40px;
+    }
+
+    /* ─── الترويسة ─── */
+    header { text-align: center; margin-bottom: 30px; }
+
+    .top-badge {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: linear-gradient(135deg, rgba(157,111,247,0.15), rgba(245,166,35,0.1));
+      border: 1px solid rgba(245,166,35,0.3);
+      border-radius: 99px;
+      padding: 6px 22px;
+      font-size: 12px; font-weight: 700;
+      color: var(--gold); letter-spacing: 0.08em;
+      text-transform: uppercase; margin-bottom: 18px;
+    }
+    .top-badge::before { content: '⚡'; font-size: 14px; }
+
+    h1 {
+      font-size: 2.6rem; font-weight: 900;
+      background: linear-gradient(135deg, #fff 10%, var(--gold) 60%, var(--purple) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.02em; margin-bottom: 10px;
+      line-height: 1.2;
+    }
+    .subtitle {
+      color: var(--muted); font-size: 0.95rem; font-weight: 400;
+      max-width: 520px; margin: 0 auto; line-height: 1.7;
+    }
+
+    /* ─── حاوية الرسم البياني ─── */
+    .diagram-outer {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px; overflow: hidden;
+      position: relative;
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.04) inset,
+        0 0 80px rgba(157,111,247,0.06),
+        0 40px 100px rgba(0,0,0,0.7);
+    }
+    /* شريط علوي للرسم */
+    .diagram-topbar {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      padding: 12px 22px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-dots { display: flex; gap: 8px; }
+    .topbar-dot {
+      width: 12px; height: 12px; border-radius: 50%;
+    }
+    .topbar-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px; color: var(--muted); font-weight: 600;
+    }
+    .topbar-badge {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 11px; color: var(--green); font-weight: 700;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .live-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--green);
+      animation: live-pulse 1.4s ease-in-out infinite;
+    }
+    @keyframes live-pulse {
+      0%,100% { opacity: 1; box-shadow: 0 0 0 0 rgba(16,185,129,0.6); }
+      50%      { opacity: 0.7; box-shadow: 0 0 0 5px rgba(16,185,129,0); }
+    }
+
+    #diagram { width: 100%; display: block; }
+
+    /* ─── شرائح المراحل ─── */
+    .stages {
+      display: flex; gap: 10px;
+      margin-top: 20px; flex-wrap: wrap;
+      justify-content: center;
+      direction: rtl;
+    }
+    .stage-pill {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 20px; border-radius: 12px;
+      background: var(--card); border: 1px solid var(--border);
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: all 0.25s ease; user-select: none;
+      color: var(--muted); font-family: 'Cairo', sans-serif;
+    }
+    .stage-pill:hover { border-color: rgba(245,166,35,0.4); color: var(--text); }
+    .stage-pill.active {
+      border-color: var(--gold); color: var(--text);
+      background: rgba(245,166,35,0.08);
+    }
+    .stage-num {
+      width: 22px; height: 22px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 800; flex-shrink: 0;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* ─── أزرار التحكم ─── */
+    .controls {
+      display: flex; gap: 10px;
+      margin-top: 16px; justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 9px 24px; border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card); color: var(--muted);
+      font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: all 0.2s;
+      font-family: 'Cairo', sans-serif;
+      display: flex; align-items: center; gap: 7px;
+    }
+    .btn:hover { border-color: var(--gold); color: var(--gold); }
+    .btn.on { background: var(--gold); border-color: var(--gold); color: #000; }
+
+    /* ─── الأسطورة ─── */
+    .legend {
+      display: flex; gap: 24px; flex-wrap: wrap;
+      justify-content: center; margin-top: 18px;
+      padding: 16px 28px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; direction: rtl;
+    }
+    .legend-item {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 12.5px; color: var(--muted); font-weight: 600;
+    }
+    .legend-line { width: 30px; height: 3px; border-radius: 2px; }
+
+    /* ─── سجل الأحداث ─── */
+    .event-box {
+      margin-top: 16px;
+      background: var(--card2); border: 1px solid var(--border);
+      border-radius: 16px; overflow: hidden;
+    }
+    .event-header {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--border);
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+      direction: ltr;
+    }
+    .event-log {
+      padding: 12px 18px;
+      font-family: 'Cairo', sans-serif;
+      font-size: 13.5px; min-height: 48px;
+      display: flex; align-items: center; gap: 12px;
+      direction: rtl;
+    }
+    .event-icon { font-size: 18px; flex-shrink: 0; }
+    .event-text { color: var(--muted); line-height: 1.5; }
+    .event-text .ev { font-weight: 700; }
+
+    /* ─── تلميح الأداة ─── */
+    #tooltip {
+      position: fixed;
+      background: linear-gradient(135deg, #0a0f28, #070b1e);
+      border: 1px solid rgba(245,166,35,0.35);
+      border-radius: 14px; padding: 14px 18px;
+      font-family: 'Cairo', sans-serif;
+      font-size: 13px; color: var(--text);
+      pointer-events: none; display: none; z-index: 9999;
+      max-width: 260px; line-height: 1.8;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.05) inset;
+      direction: rtl;
+    }
+    #tooltip .tip-title {
+      color: var(--gold); font-weight: 800; font-size: 14px;
+      margin-bottom: 6px; display: flex; align-items: center; gap: 8px;
+    }
+    #tooltip .tip-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px; color: var(--purple);
+      background: rgba(157,111,247,0.08);
+      border: 1px solid rgba(157,111,247,0.2);
+      border-radius: 6px; padding: 6px 10px;
+      margin-top: 8px; display: block; direction: ltr;
+      line-height: 1.7;
+    }
+
+    @keyframes node-pulse {
+      0%,100% { opacity: 0.10; }
+      50%      { opacity: 0.32; }
+    }
+    @keyframes dash-anim {
+      to { stroke-dashoffset: -60; }
+    }
+    .diagram-scroll-container {
+      overflow: hidden;
+      width: 100%;
+      position: relative;
+      direction: ltr;
+    }
+
+    /* ─── استجابة للهواتف المحمولة ─── */
+    @media (max-width: 600px) {
+      .wrapper { padding: 12px 8px; }
+      .top-badge { font-size: 10px; padding: 4px 12px; }
+      h1 { font-size: 1.6rem; margin-bottom: 6px; }
+      .subtitle { font-size: 0.78rem; max-width: 95%; margin-bottom: 15px; }
+      
+      /* المخطط الشجري الرأسي المتكامل للهاتف */
+      .diagram-outer { margin-bottom: 16px; border-radius: 16px; }
+      .diagram-scroll-container { height: auto; }
+      #diagram { width: 100%; height: auto; min-width: 100%; }
+      
+      .stage-pill { font-size: 10px; padding: 6px 12px; }
+      .controls { gap: 8px; margin-top: 12px; }
+      .btn { font-size: 10.5px; padding: 7px 15px; border-radius: 8px; }
+      .legend { flex-direction: column; align-items: flex-start; font-size: 10.5px; padding: 12px 18px; margin-top: 12px; }
+      
+      /* تنسيق احترافي وبطاقات أحداث واضحة وسلسة */
+      .event-box { font-size: 11px; width: 100%; margin-top: 14px; border-radius: 12px; }
+      .event-header { font-size: 9px; padding: 8px 14px; background: rgba(12, 17, 48, 0.6); }
+      .event-log { font-size: 11.5px; padding: 14px 16px; line-height: 1.6; min-height: 54px; }
+      .event-icon { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- خلفية نجوم متحركة -->
+<canvas id="stars-canvas"></canvas>
+
+<div id="tooltip"><div class="tip-title"></div><div class="tip-body"></div><code class="tip-code"></code></div>
+
+<div class="wrapper">
+
+  <!-- ─── الترويسة ─── -->
+  <header>
+    <div class="top-badge">تصور المعمارية التقنية — بث مباشر</div>
+    <h1>رحلة المزاد الحي 🏆</h1>
+    <p class="subtitle">
+      تتبع مسار البيانات لحظةً بلحظة — من لحظة تقديم المزايدة حتى حسم المزاد عبر قائمة مهام BullMQ
+    </p>
+  </header>
+
+  <!-- ─── لوحة الرسم البياني ─── -->
+  <div class="diagram-outer">
+    <div class="diagram-topbar">
+      <div class="topbar-dots">
+        <div class="topbar-dot" style="background:#f43f5e"></div>
+        <div class="topbar-dot" style="background:#f5a623"></div>
+        <div class="topbar-dot" style="background:#10b981"></div>
+      </div>
+      <div class="topbar-label">soom-platform / auction-lifecycle-flow.svg</div>
+      <div class="topbar-badge">
+        <div class="live-dot"></div>
+        نشط — محاكاة شجرية
+      </div>
+    </div>
+
+    <div class="diagram-scroll-container">
+      <svg id="diagram" viewBox="0 0 600 920" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <!-- فلاتر الإضاءة -->
+          <filter id="f-node-glow" x="-70%" y="-70%" width="240%" height="240%">
+            <feGaussianBlur stdDeviation="12" result="b1"/>
+            <feGaussianBlur stdDeviation="4"  result="b2"/>
+            <feMerge><feMergeNode in="b1"/><feMergeNode in="b2"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="f-pkt-glow" x="-250%" y="-250%" width="600%" height="600%">
+            <feGaussianBlur stdDeviation="6" result="b1"/>
+            <feGaussianBlur stdDeviation="12" result="b2"/>
+            <feMerge><feMergeNode in="b2"/><feMergeNode in="b1"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="f-line-glow" x="-5%" y="-150%" width="110%" height="400%">
+            <feGaussianBlur stdDeviation="3"/>
+          </filter>
+          <filter id="f-text-glow" x="-10%" y="-30%" width="120%" height="160%">
+            <feGaussianBlur stdDeviation="2" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+
+          <!-- تدرجات لوحة العقد -->
+          <linearGradient id="g-blue"   x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#0f2540"/><stop offset="100%" stop-color="#060e1a"/>
+          </linearGradient>
+          <linearGradient id="g-purple" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#1e1050"/><stop offset="100%" stop-color="#0d0822"/>
+          </linearGradient>
+          <linearGradient id="g-green"  x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#062a1a"/><stop offset="100%" stop-color="#03100c"/>
+          </linearGradient>
+          <linearGradient id="g-gold"   x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#261908"/><stop offset="100%" stop-color="#100b04"/>
+          </linearGradient>
+          <linearGradient id="g-orange" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#241007"/><stop offset="100%" stop-color="#0f0703"/>
+          </linearGradient>
+
+          <style>
+            .edge-path {
+              stroke-dasharray: 8 5;
+              animation: dash-anim 2.8s linear infinite;
+            }
+            @keyframes dash-anim { to { stroke-dashoffset: -65; } }
+
+            .node-pulse-ring { animation: node-pulse 3s ease-in-out infinite; }
+            @keyframes node-pulse { 0%,100%{opacity:.08} 50%{opacity:.28} }
+          </style>
+        </defs>
+
+        <!-- ─── خلفية الـ SVG ─── -->
+        <rect width="600" height="920" fill="#04071a"/>
+
+        <!-- شبكة خلفية دقيقة -->
+        <defs>
+          <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
+            <path d="M 30 0 L 0 0 0 30" fill="none" stroke="rgba(255,255,255,0.022)" stroke-width="0.8"/>
+          </pattern>
+        </defs>
+        <rect width="600" height="920" fill="url(#grid)"/>
+
+        <!-- فواصل الطبقات الأفقية -->
+        <line x1="20" y1="170" x2="580" y2="170" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+        <line x1="20" y1="345" x2="580" y2="345" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+        <line x1="20" y1="525" x2="580" y2="525" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+        <line x1="20" y1="705" x2="580" y2="705" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+
+        <!-- تسميات الطبقات الجانبية (شجرية) -->
+        <text x="580" y="35" text-anchor="end" fill="#1a2850" font-family="Cairo" font-size="10" font-weight="700" letter-spacing="1">طبقة العميل</text>
+        <text x="580" y="200" text-anchor="end" fill="#1a2850" font-family="Cairo" font-size="10" font-weight="700" letter-spacing="1">طبقة البوابات</text>
+        <text x="580" y="370" text-anchor="end" fill="#1a2850" font-family="Cairo" font-size="10" font-weight="700" letter-spacing="1">طبقة الخدمات</text>
+        <text x="580" y="550" text-anchor="end" fill="#1a2850" font-family="Cairo" font-size="10" font-weight="700" letter-spacing="1">طبقة البيانات والانتظار</text>
+        <text x="580" y="730" text-anchor="end" fill="#1a2850" font-family="Cairo" font-size="10" font-weight="700" letter-spacing="1">طبقة معالجة الخلفية</text>
+
+        <!-- ═══ طبقة المسارات / الحواف ═══ -->
+        <g id="edges-layer"></g>
+        <!-- ═══ طبقة العقد ═══ -->
+        <g id="nodes-layer"></g>
+        <!-- ═══ طبقة الحزم المتحركة ═══ -->
+        <g id="packets-layer"></g>
+
+        <!-- شريط سفلي -->
+        <rect x="0" y="895" width="600" height="25" fill="#04071a"/>
+        <text x="300" y="910" text-anchor="middle" fill="#121e3a"
+              font-family="JetBrains Mono" font-size="8" font-weight="700" letter-spacing="1">
+          SOOM PLATFORM · NestJS 11 · BullMQ · Socket.IO · PostgreSQL · Redis
+        </text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ─── شرائح المراحل ─── -->
+  <div class="stages">
+    <div class="stage-pill active" data-stage="0">
+      <div class="stage-num" style="background:rgba(245,166,35,0.15);color:var(--gold)">∞</div>
+      جميع المراحل
+    </div>
+    <div class="stage-pill" data-stage="1">
+      <div class="stage-num" style="background:rgba(157,111,247,0.15);color:var(--purple)">١</div>
+      المرحلة الأولى — تقديم المزايدة
+    </div>
+    <div class="stage-pill" data-stage="2">
+      <div class="stage-num" style="background:rgba(249,115,22,0.15);color:var(--orange)">٢</div>
+      المرحلة الثانية — جدولة المهمة
+    </div>
+    <div class="stage-pill" data-stage="3">
+      <div class="stage-num" style="background:rgba(244,63,94,0.15);color:var(--red)">٣</div>
+      المرحلة الثالثة — حسم المزاد
+    </div>
+  </div>
+
+  <!-- ─── أزرار التحكم ─── -->
+  <div class="controls">
+    <button class="btn" id="btn-pause">⏸ إيقاف مؤقت</button>
+    <button class="btn" id="btn-reset">↺ إعادة التشغيل</button>
+    <button class="btn" id="btn-slow">🐢 وضع بطيء</button>
+    <button class="btn" id="btn-fast">⚡ وضع سريع</button>
+  </div>
+
+  <!-- ─── سجل الأحداث ─── -->
+  <div class="event-box">
+    <div class="event-header">
+      <span style="color:var(--green)">●</span>
+      LIVE EVENT LOG · منصة سووم
+    </div>
+    <div class="event-log" id="event-log">
+      <div class="event-icon" id="ev-icon">🔄</div>
+      <div class="event-text">
+        جاري رصد الأحداث... <span class="ev" id="ev-text" style="color:var(--gold)"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── الأسطورة ─── -->
+  <div class="legend">
+    <div class="legend-item">
+      <div class="legend-line" style="background:var(--purple)"></div>أحداث WebSocket
+    </div>
+    <div class="legend-item">
+      <div class="legend-line" style="background:var(--green)"></div>استدعاءات الخدمات
+    </div>
+    <div class="legend-item">
+      <div class="legend-line" style="background:var(--gold)"></div>استعلامات قاعدة البيانات
+    </div>
+    <div class="legend-item">
+      <div class="legend-line" style="background:var(--blue)"></div>البيانات المُعادة
+    </div>
+    <div class="legend-item">
+      <div class="legend-line" style="background:var(--orange)"></div>مهام قائمة الانتظار
+    </div>
+    <div class="legend-item">
+      <div class="legend-line" style="background:var(--red)"></div>أحداث البث للجميع
+    </div>
+  </div>
+
+</div><!-- /wrapper -->
+
+<script>
+'use strict';
+
+// ╔══════════════════════════�
+const NODES = {
+  mobile: {
+    cx:300, cy:100, w:100, h:140, r:18,
+    label:'app', sub:'React Native · Expo Router',
+    icon:'📱', color:'#38bdf8', grad:'g-blue',
+    tipTitle:'app',
+    tipBody:'يتصل بـ Socket.IO على نطاق /auctions\nيخزّن JWT في AsyncStorage\nيشترك في /notifications\nلتلقي الإشعارات الفورية',
+    tipCode:'socket.emit("placeBid", { auctionId, amount })\nsocket.on("bidUpdated", handler)\nsocket.on("auctionEnded", handler)'
+  },
+  gateway: {
+    cx:145, cy:280, w:140, h:72, r:12,
+    label:'بوابة المزاد', sub:'AuctionGateway · /auctions',
+    icon:'⚡', color:'#9d6ff7', grad:'g-purple',
+    tipTitle:'بوابة المزاد (AuctionGateway)',
+    tipBody:'@WebSocketGateway في NestJS\nيستقبل: joinAuction · placeBid\nيُرسل: bidUpdated · liveViewers\n        auctionEnded',
+    tipCode:'namespace: /auctions\ncors: { origin: "*" }\nonConnect → emit("joinAuction", room)'
+  },
+  notifGateway: {
+    cx:455, cy:280, w:140, h:72, r:12,
+    label:'بوابة الإشعارات', sub:'NotifGateway · /notifications',
+    icon:'📡', color:'#9d6ff7', grad:'g-purple',
+    tipTitle:'بوابة الإشعارات (NotifGateway)',
+    tipBody:'@WebSocketGateway على /notifications\nيستقبل الاشتراك عبر userId\nيُرسل الإشعار للجهاز المستهدف',
+    tipCode:'socket.emit("notification", {\n  title, body, type, data\n})\n// يصل للمستخدم في <100ms'
+  },
+  bids: {
+    cx:120, cy:450, w:130, h:72, r:12,
+    label:'خدمة المزايدات', sub:'BidsService · NestJS',
+    icon:'🔨', color:'#10b981', grad:'g-green',
+    tipTitle:'خدمة المزايدات (BidsService)',
+    tipBody:'يتحقق من: حالة السيارة · صلاحية الوقت\nيتحقق من التأمين (≥ $50)\nيُدرج المزايدة عبر TypeORM\nيُعيد كيان Bid المحفوظ',
+    tipCode:'placeBid(carId, userId, amount)\ngetHistory(carId)\ngetHighest(carId)'
+  },
+  auctions: {
+    cx:300, cy:450, w:130, h:72, r:12,
+    label:'جدولة المزادات', sub:'AuctionsService · NestJS',
+    icon:'🏷️', color:'#10b981', grad:'g-green',
+    tipTitle:'خدمة جدولة المزادات (AuctionsService)',
+    tipBody:'تُجدوِل وظيفة مؤجلة في BullMQ\nتُلغيها عند الإنهاء المبكر\nثم تُضيف وظيفة فورية',
+    tipCode:'scheduleAuctionEnd(carId, delayMs)\n  → queue.add("resolve-auction",\n      { carId }, { delay, jobId })\nendAuctionEarly(carId)'
+  },
+  notifService: {
+    cx:480, cy:450, w:130, h:72, r:12,
+    label:'خدمة الإشعارات', sub:'NotificationsService · NestJS',
+    icon:'🔔', color:'#10b981', grad:'g-green',
+    tipTitle:'خدمة الإشعارات (NotificationsService)',
+    tipBody:'تحفظ الإشعار في PostgreSQL\nثم تدفعه فورياً عبر NotifGateway\nتُخطر المالك والفائز بنتيجة المزاد',
+    tipCode:'createNotification(userId, title, body)\n  → repo.save(notification)\n  → notifGateway.pushToUser(userId)'
+  },
+  postgres: {
+    cx:180, cy:620, w:140, h:72, r:12,
+    label:'قاعدة البيانات', sub:'PostgreSQL 15 · المنفذ 5433',
+    icon:'🗄️', color:'#f5a623', grad:'g-gold',
+    tipTitle:'PostgreSQL 15 (TypeORM)',
+    tipBody:'جميع البيانات الدائمة:\nUser · Car · Bid · Showroom\nTransaction · Favorite\nConversation · Message\nNotification · AuctionQuestion',
+    tipCode:'TypeORM synchronize: true\nDocker: postgres:15\nPort: 5433 → 5432'
+  },
+  bullmq: {
+    cx:420, cy:620, w:140, h:72, r:12,
+    label:'قائمة المهام', sub:'BullMQ + Redis · المنفذ 6379',
+    icon:'📬', color:'#f97316', grad:'g-orange',
+    tipTitle:'BullMQ + Redis 7',
+    tipBody:'اسم الطابور: "auctions"\nوظيفة مؤجلة: resolve-auction\nمعرّف الوظيفة: auction-end-{carId}\nيُخزَّن في Redis داخل Docker',
+    tipCode:'queue.add("resolve-auction", { carId },\n  { delay: ms, jobId: "auction-end-X",\n    removeOnComplete: true })'
+  },
+  processor: {
+    cx:300, cy:800, w:155, h:74, r:12,
+    label:'معالج المزادات', sub:'AuctionsProcessor · Worker',
+    icon:'⚙️', color:'#f97316', grad:'g-orange',
+    tipTitle:'معالج المزادات (AuctionsProcessor)',
+    tipBody:'@Processor("auctions") extends WorkerHost\nعند تشغيل resolve-auction:\n① يجلب السيارة والمزايدة الأعلى\n② يُغلق المزاد (CLOSED)\n③ يُخطر المالك والفائز',
+    tipCode:'process(job: Job) {\n  const highest = findTopBid()\n  car.status = CarStatus.CLOSED\n  notifyOwner() + notifyWinner()\n}'
+  }
+};
+
+// ╔══════════════════════════════════════════════════════════╗
+//   تعريفات الحواف (EDGES)
+// ╚══════════════════════════════════════════════════════════╝
+const EDGES = [
+  // ─── المرحلة الأولى: تقديم المزايدة ───
+  {
+    id:'e1', stage:1,
+    from:[270,160], cp1:[250,190], cp2:[180,210], to:[145,244],
+    color:'#9d6ff7', label:'placeBid', speed:0.55, packets:1, delay:0.0,
+    icon:'🎯',
+    log:'العميل يُرسل حدث placeBid عبر Socket.IO إلى بوابة /auctions'
+  },
+  {
+    id:'e2', stage:1,
+    from:[145,316], cp1:[140,350], cp2:[125,380], to:[120,414],
+    color:'#10b981', label:'placeBid()', speed:0.65, packets:1, delay:0.15,
+    icon:'⚙️',
+    log:'البوابة تستدعي BidsService.placeBid() — التحقق من الشروط والتأمين'
+  },
+  {
+    id:'e3', stage:1,
+    from:[120,486], cp1:[120,520], cp2:[130,550], to:[140,584],
+    color:'#f5a623', label:'INSERT bid', speed:0.70, packets:1, delay:0.30,
+    icon:'💾',
+    log:'TypeORM يُنفِّذ INSERT INTO bid — الحقول: amount, bidder_id, car_id'
+  },
+  {
+    id:'e4', stage:1,
+    from:[140,584], cp1:[90,550], cp2:[90,520], to:[120,486],
+    color:'#38bdf8', label:'كيان Bid ✓', speed:0.70, packets:1, delay:0.52,
+    icon:'📦',
+    log:'قاعدة البيانات تُعيد كيان Bid المحفوظ بمعرّفه وطابع الوقت'
+  },
+  {
+    id:'e5', stage:1,
+    from:[120,414], cp1:[100,380], cp2:[120,350], to:[145,316],
+    color:'#10b981', label:'تم الحفظ ✓', speed:0.60, packets:1, delay:0.72,
+    icon:'✅',
+    log:'BidsService يُعيد النتيجة — البوابة مستعدة للبث لجميع المشتركين'
+  },
+  {
+    id:'e6', stage:1,
+    from:[145,244], cp1:[100,210], cp2:[180,180], to:[270,160],
+    color:'#f5a623', label:'bidUpdated 🔥', speed:0.50, packets:2, delay:0.0,
+    icon:'📡',
+    log:'البوابة تبثّ bidUpdated لجميع المستخدمين في غرفة المزاد فورياً'
+  },
+
+  // ─── المرحلة الثانية: جدولة المهمة ───
+  {
+    id:'e7', stage:2,
+    from:[175,300], cp1:[200,330], cp2:[240,370], to:[270,414],
+    color:'#10b981', label:'جدولة(وقت النهاية)', speed:0.42, packets:1, delay:0.08,
+    icon:'📅',
+    log:'عند إنشاء المزاد: AuctionsService تُجدوِل وظيفة مؤجلة في BullMQ'
+  },
+  {
+    id:'e8', stage:2,
+    from:[330,486], cp1:[350,520], cp2:[370,550], to:[380,584],
+    color:'#f97316', label:'وظيفة مؤجلة', speed:0.50, packets:1, delay:0.38,
+    icon:'⏱️',
+    log:'BullMQ يستقبل وظيفة resolve-auction المؤجلة ويخزّنها في Redis'
+  },
+
+  // ─── المرحلة الثالثة: حسم المزاد ───
+  {
+    id:'e9', stage:3,
+    from:[420,656], cp1:[420,690], cp2:[380,730], to:[340,763],
+    color:'#f97316', label:'resolve-auction 🔥', speed:0.40, packets:1, delay:0.0,
+    icon:'⏰',
+    log:'BullMQ يُطلق الوظيفة → AuctionsProcessor.process() يبدأ التنفيذ'
+  },
+  {
+    id:'e10', stage:3,
+    from:[260,763], cp1:[240,730], cp2:[220,690], to:[220,656],
+    color:'#f5a623', label:'CLOSED ✓', speed:0.48, packets:1, delay:0.18,
+    icon:'🔒',
+    log:'المعالج يُحدِّث Car.status = CLOSED في PostgreSQL عبر TypeORM'
+  },
+  {
+    id:'e11', stage:3,
+    from:[340,763], cp1:[380,690], cp2:[450,570], to:[480,486],
+    color:'#10b981', label:'إنشاء إشعار', speed:0.46, packets:1, delay:0.36,
+    icon:'🔔',
+    log:'المعالج يستدعي NotificationsService — إخطار المالك والفائز معاً'
+  },
+  {
+    id:'e12', stage:3,
+    from:[480,414], cp1:[480,380], cp2:[465,350], to:[455,316],
+    color:'#9d6ff7', label:'إرسال فوري', speed:0.62, packets:1, delay:0.54,
+    icon:'📤',
+    log:'NotificationsService تُرسل عبر NotifGateway للمستخدم المستهدف'
+  },
+  {
+    id:'e13', stage:3,
+    from:[455,244], cp1:[455,210], cp2:[380,180], to:[330,160],
+    color:'#9d6ff7', label:'إشعار فوري 🔔', speed:0.28, packets:1, delay:0.72,
+    icon:'📲',
+    log:'NotifGateway يبثّ حدث "notification" — يصل للجوال في أقل من 100ms'
+  },
+  {
+    id:'e14', stage:3,
+    from:[145,244], cp1:[120,200], cp2:[200,170], to:[270,160],
+    color:'#f43f5e', label:'انتهى المزاد 🏆', speed:0.44, packets:1, delay:0.90,
+    icon:'🏆',
+    log:'بوابة المزاد تُذيع auctionEnded لجميع أعضاء الغرفة — انتهى المزاد!'
+  }
+];
+
+// ╔══════════════════════════════════════════════════════════╗
+//   دوال مساعدة
+// ╚══════════════════════════════════════════════════════════╝
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function el(tag, attrs = {}) {
+  const e = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  return e;
+}
+
+function hex2rgba(hex, a) {
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+function bezier(t, p0, p1, p2, p3) {
+  const m = 1-t;
+  return [
+    m*m*m*p0[0] + 3*m*m*t*p1[0] + 3*m*t*t*p2[0] + t*t*t*p3[0],
+    m*m*m*p0[1] + 3*m*m*t*p1[1] + 3*m*t*t*p2[1] + t*t*t*p3[1]
+  ];
+}
+
+function pathD(e) {
+  return `M ${e.from[0]},${e.from[1]} C ${e.cp1[0]},${e.cp1[1]} ${e.cp2[0]},${e.cp2[1]} ${e.to[0]},${e.to[1]}`;
+}
+
+// ╔══════════════════════════════════════════════════════════╗
+//   رسم الحواف
+// ╚══════════════════════════════════════════════════════════╝
+const edgesLayer   = document.getElementById('edges-layer');
+const nodesLayer   = document.getElementById('nodes-layer');
+const packetsLayer = document.getElementById('packets-layer');
+
+function renderEdges() {
+  for (const e of EDGES) {
+    const d = pathD(e);
+    // توهج خلفي
+    edgesLayer.appendChild(el('path', {
+      d, fill:'none',
+      stroke: hex2rgba(e.color, 0.2),
+      'stroke-width':'5',
+      filter:'url(#f-line-glow)'
+    }));
+    // الخط الرئيسي
+    edgesLayer.appendChild(el('path', {
+      d, fill:'none',
+      stroke: hex2rgba(e.color, 0.42),
+      'stroke-width':'2',
+      class: `edge-path`,
+      'data-edge': e.id,
+      'data-stage': e.stage,
+      'stroke-linecap': 'round'
+    }));
+  }
+}
+
+// ╔══════════════════════════════════════════════════════════╗
+//   رسم العقد
+// ╚══════════════════════════════════════════════════════════╝
+function renderNodes() {
+  let di = 0;
+  for (const [id, n] of Object.entries(NODES)) {
+    const x = n.cx - n.w/2, y = n.cy - n.h/2;
+    const g = el('g', { class:'node-g', 'data-id':id });
+    g.style.cursor = 'pointer';
+
+    // هالة متوهجة
+    const aura = el('rect', {
+      x:x-10, y:y-10, width:n.w+20, height:n.h+20, rx:n.r+5,
+      fill: hex2rgba(n.color, 0.15),
+      class:'node-pulse-ring',
+      style: `animation-delay:${di*0.35}s`,
+      filter:'url(#f-node-glow)'
+    });
+    g.appendChild(aura);
+
+    // إطار خارجي رفيع
+    const outerRect = el('rect', {
+      x:x-2, y:y-2, width:n.w+4, height:n.h+4, rx:n.r+2,
+      fill:'none',
+      stroke: hex2rgba(n.color, 0.22),
+      'stroke-width':'1'
+    });
+    g.appendChild(outerRect);
+
+    // المستطيل الرئيسي
+    const rect = el('rect', {
+      x, y, width:n.w, height:n.h, rx:n.r,
+      fill:`url(#${n.grad})`,
+      stroke:n.color,
+      'stroke-width':'1.5',
+      'stroke-opacity':'0.7',
+      class:'node-rect'
+    });
+    g.appendChild(rect);
+
+    // خط علوي مضيء
+    const topLine = el('line', {
+      x1:x+n.r+6, y1:y+1.5, x2:x+n.w-n.r-6, y2:y+1.5,
+      stroke:n.color, 'stroke-width':'2.5',
+      'stroke-opacity':'0.9', 'stroke-linecap':'round'
+    });
+    g.appendChild(topLine);
+
+    // زاوية توهج في الأعلى اليسار
+    const cornerGlow = el('circle', {
+      cx:x+12, cy:y+12, r:'6',
+      fill:n.color, opacity:'0.12',
+      filter:'url(#f-node-glow)'
+    });
+    g.appendChild(cornerGlow);
+
+    // ── تخطيط الأيقونة والنصوص: ثلاثة صفوف متمركزة ──
+    // نحسب المساحة المتاحة داخل الصندوق (مع هامش 8px من كل جانب)
+    const isMobile = n.h > 120;
+    const iconSize  = isMobile ? 34 : 20;
+    const iconY     = isMobile ? n.cy - 32 : n.cy - 16;
+    const labelArY  = isMobile ? n.cy + 4  : n.cy + 4;
+    const labelEnY  = isMobile ? n.cy + 24 : n.cy + 20;
+    const arFontSz  = isMobile ? '14'      : '12';
+    const enFontSz  = isMobile ? '9'       : '8';
+
+    // الأيقونة — متمركزة أفقياً
+    const icon = el('text', {
+      x: n.cx, y: iconY,
+      'text-anchor':'middle',
+      'dominant-baseline':'middle',
+      'font-size': iconSize
+    });
+    icon.textContent = n.icon;
+    g.appendChild(icon);
+
+    // قص النص إن كان طويلاً جداً (clip-path حسابي)
+    const maxCharsAr = Math.floor((n.w - 16) / (arFontSz === '14' ? 8.2 : 7.0));
+    const displayLabelAr = n.label.length > maxCharsAr
+      ? n.label.slice(0, maxCharsAr - 1) + '…'
+      : n.label;
+
+    // الاسم العربي — متمركز
+    const labelAr = el('text', {
+      x: n.cx, y: labelArY,
+      'text-anchor':'middle',
+      'dominant-baseline':'middle',
+      fill:'#e8edf8',
+      'font-family':'Cairo, sans-serif',
+      'font-size': arFontSz,
+      'font-weight':'800'
+    });
+    labelAr.textContent = displayLabelAr;
+    g.appendChild(labelAr);
+
+    // الاسم الإنجليزي التقني — متمركز مع قطع إن لزم
+    const maxCharsEn = Math.floor((n.w - 12) / 5.2);
+    const displaySub = n.sub.length > maxCharsEn
+      ? n.sub.slice(0, maxCharsEn - 1) + '…'
+      : n.sub;
+
+    // الاسم الإنجليزي التقني
+    const labelEn = el('text', {
+      x: n.cx, y: labelEnY,
+      'text-anchor':'middle',
+      'dominant-baseline':'middle',
+      fill:n.color,
+      'font-family':'JetBrains Mono, monospace',
+      'font-size': enFontSz,
+      'font-weight':'600',
+      opacity:'0.85'
+    });
+    labelEn.textContent = displaySub;
+    g.appendChild(labelEn);
+
+    // أحداث التلميح
+    g.addEventListener('mouseenter', evt => showTip(evt, n));
+    g.addEventListener('mousemove',  evt => moveTip(evt));
+    g.addEventListener('mouseleave', hideTip);
+
+    nodesLayer.appendChild(g);
+    di++;
+  }
+}
+
+// ╔══════════════════════════════════════════════════════════╗
+//   الحزم المتحركة (Packets)
+// ╚══════════════════════════════════════════════════════════╝
+const packetStates = [];
+for (const e of EDGES) {
+  for (let i = 0; i < (e.packets || 1); i++) {
+    packetStates.push({
+      edge: e,
+      t: ((i / (e.packets||1)) + e.delay) % 1,
+      id: `${e.id}_p${i}`
+    });
+  }
+}
+
+const packetEls = {};
+for (const ps of packetStates) {
+  const e = ps.edge;
+  const g = el('g', { class:`pkt stage-${e.stage}` });
+
+  // توهج خارجي
+  const outerGlow = el('circle', { r:'14', fill: hex2rgba(e.color, 0.18), filter:'url(#f-pkt-glow)' });
+  // توهج متوسط
+  const midGlow   = el('circle', { r:'8',  fill: hex2rgba(e.color, 0.40) });
+  // النواة
+  const core      = el('circle', { r:'4.5', fill: e.color });
+  // حلقة حول النواة
+  const ring      = el('circle', { r:'7', fill:'none', stroke: hex2rgba(e.color,0.35), 'stroke-width':'1' });
+
+  // خلفية التسمية
+  const lblBg = el('rect', {
+    rx:'5', fill:'#04071a',
+    stroke: e.color, 'stroke-width':'1.2', 'fill-opacity':'0.94',
+    'stroke-opacity':'0.9'
+  });
+
+  // نص التسمية
+  const lbl = el('text', {
+    'font-family':'Cairo, sans-serif',
+    'font-size':'9', 'font-weight':'800',
+    fill: e.color,
+    'text-anchor':'middle',
+    'dominant-baseline':'middle'
+  });
+  lbl.textContent = e.label;
+
+  g.append(outerGlow, midGlow, ring, core, lblBg, lbl);
+  packetsLayer.appendChild(g);
+  packetEls[ps.id] = { g, lbl, lblBg };
+}
+
+// ╔══════════════════════════════════════════════════════════╗
+//   التلميح التفاعلي
+// ╚══════════════════════════════════════════════════════════╝
+const tooltip     = document.getElementById('tooltip');
+const tipTitle    = tooltip.querySelector('.tip-title');
+const tipBody     = tooltip.querySelector('.tip-body');
+const tipCode     = tooltip.querySelector('.tip-code');
+
+function showTip(evt, n) {
+  tipTitle.innerHTML = `${n.icon} ${n.tipTitle}`;
+  tipBody.innerHTML  = n.tipBody.replace(/\n/g,'<br>');
+  tipCode.textContent = n.tipCode;
+  tooltip.style.display = 'block';
+  moveTip(evt);
+}
+function moveTip(evt) {
+  const x = evt.clientX + 20, y = evt.clientY + 16;
+  tooltip.style.left = Math.min(x, window.innerWidth - 280) + 'px';
+  tooltip.style.top  = y + 'px';
+}
+function hideTip() { tooltip.style.display = 'none'; }
+
+// ╔══════════════════════════════════════════════════════════╗
+//   سجل الأحداث
+// ╚══════════════════════════════════════════════════════════╝
+const evIcon = document.getElementById('ev-icon');
+const evText = document.getElementById('ev-text');
+let lastLogId = null;
+const STAGE_COLORS = { 1:'#9d6ff7', 2:'#f97316', 3:'#f43f5e' };
+
+function fireLog(ps) {
+  if (ps.edge.id === lastLogId) return;
+  lastLogId = ps.edge.id;
+  const c = STAGE_COLORS[ps.edge.stage] || '#9d6ff7';
+  evIcon.textContent = ps.edge.icon || '🔄';
+  evText.style.color = c;
+  evText.textContent = `[م${ps.edge.stage}] ${ps.edge.log}`;
+}
+
+// ╔══════════════════════════════════════════════════════════╗
+//   حلقة الرسوم المتحركة
+// ╚══════════════════════════════════════════════════════════╝
+let paused      = false;
+let speedMult   = 1.0;
+let lastTs      = null;
+let activeStage = 0;
+
+function animate(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min((ts - lastTs) / 1000, 0.05);
+  lastTs = ts;
+
+  if (!paused) {
+    for (const ps of packetStates) {
+      const show = activeStage === 0 || ps.edge.stage === activeStage;
+      const { g, lbl, lblBg } = packetEls[ps.id];
+      g.style.opacity = show ? '1' : '0';
+      if (!show) continue;
+
+      ps.t += ps.edge.speed * speedMult * dt;
+      if (ps.t >= 1) {
+        ps.t -= 1;
+        fireLog(ps);
+      }
+      if (ps.t < 0.025) fireLog(ps);
+
+      const [px, py] = bezier(ps.t, ps.edge.from, ps.edge.cp1, ps.edge.cp2, ps.edge.to);
+      g.setAttribute('transform', `translate(${px.toFixed(1)},${py.toFixed(1)})`);
+
+      // تموضع التسمية
+      const tw = ps.edge.label.length * 5.4 + 18;
+      lblBg.setAttribute('x', -tw/2);
+      lblBg.setAttribute('y', -25);
+      lblBg.setAttribute('width', tw);
+      lblBg.setAttribute('height', 15);
+      lbl.setAttribute('x', 0);
+      lbl.setAttribute('y', -17.5);
+    }
+
+  }
+
+  requestAnimationFrame(animate);
+}
+
+// ╔══════════════════════════════════════════════════════════╗
+//   التحكم بالواجهة
+// ╚══════════════════════════════════════════════════════════╝
+const btnPause = document.getElementById('btn-pause');
+const btnReset = document.getElementById('btn-reset');
+const btnSlow  = document.getElementById('btn-slow');
+const btnFast  = document.getElementById('btn-fast');
+
+btnPause.addEventListener('click', () => {
+  paused = !paused;
+  btnPause.innerHTML = paused ? '▶ استئناف' : '⏸ إيقاف مؤقت';
+  btnPause.classList.toggle('on', paused);
+});
+
+btnReset.addEventListener('click', () => {
+  for (const ps of packetStates) ps.t = (ps.edge.delay || 0) % 1;
+  lastLogId = null;
+});
+
+btnSlow.addEventListener('click', () => {
+  if (speedMult < 0.5) {
+    speedMult = 1.0; btnSlow.innerHTML='🐢 وضع بطيء'; btnSlow.classList.remove('on');
+  } else {
+    speedMult = 0.32; btnSlow.innerHTML='🐢 العودة للعادي'; btnSlow.classList.add('on');
+    speedMult !== 2.4 && (btnFast.innerHTML='⚡ وضع سريع', btnFast.classList.remove('on'));
+  }
+});
+
+btnFast.addEventListener('click', () => {
+  if (speedMult > 1.5) {
+    speedMult = 1.0; btnFast.innerHTML='⚡ وضع سريع'; btnFast.classList.remove('on');
+  } else {
+    speedMult = 2.6; btnFast.innerHTML='⚡ العودة للعادي'; btnFast.classList.add('on');
+    btnSlow.innerHTML='🐢 وضع بطيء'; btnSlow.classList.remove('on');
+  }
+});
+
+
+document.querySelectorAll('.stage-pill').forEach(pill => {
+  pill.addEventListener('click', function() {
+    const s = parseInt(this.dataset.stage);
+    activeStage = (activeStage === s && s !== 0) ? 0 : s;
+
+    document.querySelectorAll('.stage-pill').forEach(p => {
+      const ps = parseInt(p.dataset.stage);
+      p.classList.toggle('active', activeStage === 0 ? ps === 0 : ps === activeStage);
+    });
+
+    document.querySelectorAll('.edge-path').forEach(ep => {
+      const eStage = parseInt(ep.getAttribute('data-stage'));
+      const show   = activeStage === 0 || eStage === activeStage;
+      ep.style.opacity       = show ? '1'   : '0.04';
+      ep.previousElementSibling.style.opacity = show ? '0.8' : '0';
+    });
+
+  });
+});
+
+// ╔══════════════════════════════════════════════════════════╗
+//   تهيئة وبدء التشغيل
+// ╚══════════════════════════════════════════════════════════╝
+renderEdges();
+renderNodes();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
